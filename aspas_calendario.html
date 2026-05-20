@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendário Editorial — Aspas</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F2EDE8;
+    --surface: #FDFAF7;
+    --border: rgba(0,0,0,0.07);
+    --border-mid: rgba(0,0,0,0.13);
+    --text: #1C1814;
+    --muted: #9A8F85;
+    --accent: #8B3A1A;
+    --accent-light: #F5EAE4;
+    --ember: #C4541A;
+    --ember-light: #FAEEE8;
+    --feed: #F5EAE4;
+    --feed-text: #8B3A1A;
+    --stories: #FDF3E3;
+    --stories-text: #8B6010;
+    --reels: #E8EEF5;
+    --reels-text: #2A4A7A;
+    --idea: #EAF2EA;
+    --idea-text: #2A5A2A;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--accent);
+    letter-spacing: .01em;
+  }
+
+  .logo span {
+    color: var(--ember);
+    font-style: italic;
+  }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .month-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 500;
+    min-width: 160px;
+    text-align: center;
+    color: var(--text);
+  }
+
+  .nav-btn {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border-mid);
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 14px;
+    transition: all .15s;
+  }
+  .nav-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .main { padding: 1.5rem 2rem; }
+
+  .week-headers {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .wh {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 4px 0;
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+
+  .day {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: border-color .15s;
+  }
+
+  .day:hover { border-color: var(--border-mid); }
+  .day.other-month { background: transparent; border-color: transparent; opacity: .4; }
+  .day.today { border-color: var(--accent); }
+  .day.drag-over { border-color: var(--ember); background: var(--ember-light); }
+
+  .day-num {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .day.today .day-num { color: var(--accent); font-weight: 700; }
+
+  .media-card {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--bg);
+  }
+
+  .media-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .media-card .del-btn {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    background: rgba(0,0,0,.6);
+    border: none;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 9px;
+    cursor: pointer;
+    padding: 2px 5px;
+    display: none;
+    line-height: 1.4;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .media-card:hover .del-btn { display: block; }
+
+  .fmt-pill {
+    position: absolute;
+    bottom: 3px;
+    left: 3px;
+    font-size: 8px;
+    font-weight: 500;
+    border-radius: 3px;
+    padding: 2px 5px;
+    letter-spacing: .03em;
+  }
+
+  .idea-card {
+    border: 1px dashed var(--border-mid);
+    border-radius: var(--radius-sm);
+    padding: 5px 6px;
+    font-size: 10px;
+    cursor: pointer;
+    line-height: 1.4;
+    background: var(--idea);
+    color: var(--idea-text);
+  }
+  .idea-card:hover { border-color: var(--idea-text); }
+
+  .add-btn {
+    margin-top: auto;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 10px;
+    gap: 3px;
+    background: none;
+    width: 100%;
+    font-family: 'DM Sans', sans-serif;
+    transition: all .15s;
+  }
+  .add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .fmt-feed    { background: var(--feed);    color: var(--feed-text); }
+  .fmt-stories { background: var(--stories); color: var(--stories-text); }
+  .fmt-reels   { background: var(--reels);   color: var(--reels-text); }
+  .fmt-idea    { background: var(--idea);    color: var(--idea-text); }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    padding: 1rem 0 .5rem;
+    flex-wrap: wrap;
+  }
+
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  .drop-hint {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    padding: .5rem 0 0;
+    letter-spacing: .02em;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20,14,10,.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    backdrop-filter: blur(2px);
+  }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 1.5rem;
+    width: 320px;
+    max-width: 92vw;
+    border: 1px solid var(--border);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 20px;
+    line-height: 1;
+    padding: 2px;
+  }
+  .modal-close:hover { color: var(--text); }
+
+  .preview-box {
+    width: 100%;
+    aspect-ratio: 4/3;
+    border-radius: var(--radius);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+  .preview-icon { font-size: 32px; color: var(--muted); }
+
+  .upload-btn {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid var(--border-mid);
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    margin-bottom: 10px;
+    transition: all .15s;
+  }
+  .upload-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .field { margin-bottom: 10px; }
+  .field label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; letter-spacing: .04em; }
+
+  .field select,
+  .field textarea {
+    width: 100%;
+    font-size: 13px;
+    border: 1px solid var(--border-mid);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color .15s;
+  }
+
+  .field select:focus,
+  .field textarea:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 64px; line-height: 1.5; }
+
+  .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+
+  .btn {
+    flex: 1;
+    padding: 9px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid var(--border-mid);
+    background: none;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    transition: all .15s;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { background: #6E2D12; }
+
+  #file-input { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">aspas <span>&ldquo;</span> editorial</div>
+  <div class="month-nav">
+    <button class="nav-btn" onclick="changeMonth(-1)">&#8592;</button>
+    <span class="month-label" id="month-label"></span>
+    <button class="nav-btn" onclick="changeMonth(1)">&#8594;</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="week-headers">
+    <div class="wh">Dom</div>
+    <div class="wh">Seg</div>
+    <div class="wh">Ter</div>
+    <div class="wh">Qua</div>
+    <div class="wh">Qui</div>
+    <div class="wh">Sex</div>
+    <div class="wh">Sab</div>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:var(--feed)"></div> feed</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--stories)"></div> stories</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--reels)"></div> reels</div>
+    <div class="leg"><div class="leg-dot" style="background:var(--idea)"></div> ideia</div>
+  </div>
+  <p class="drop-hint">arraste fotos ou vídeos direto para qualquer dia do calendário</p>
+</div>
+
+<div class="overlay" id="overlay" style="display:none" onclick="handleOverlayClick(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title" id="m-title">dia</span>
+      <button class="modal-close" onclick="closeModal()">&#215;</button>
+    </div>
+    <div class="preview-box" id="m-preview">
+      <span class="preview-icon">&#128247;</span>
+    </div>
+    <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+      &#8593; carregar foto ou vídeo
+    </button>
+    <input type="file" id="file-input" accept="image/*,video/*" onchange="handleFile(event)">
+    <div class="field">
+      <label>formato</label>
+      <select id="m-fmt">
+        <option value="feed">feed</option>
+        <option value="stories">stories</option>
+        <option value="reels">reels</option>
+        <option value="idea">ideia</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>legenda ou ideia</label>
+      <textarea id="m-caption" placeholder="escreva aqui..."></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="closeModal()">cancelar</button>
+      <button class="btn primary" onclick="saveCard()">salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const today = new Date();
+  let cur = { y: today.getFullYear(), m: today.getMonth() };
+  let data = JSON.parse(localStorage.getItem('aspas_cal') || '{}');
+  let activeDay = null;
+  let pendingFile = null;
+
+  function save() { localStorage.setItem('aspas_cal', JSON.stringify(data)); }
+  function key(y, m, d) { return y + '-' + m + '-' + d; }
+  function fmtClass(f) {
+    return { feed: 'fmt-feed', stories: 'fmt-stories', reels: 'fmt-reels', idea: 'fmt-idea' }[f] || 'fmt-feed';
+  }
+
+  function renderCal() {
+    const grid = document.getElementById('cal-grid');
+    grid.innerHTML = '';
+    document.getElementById('month-label').textContent = MONTHS[cur.m] + ' ' + cur.y;
+
+    const firstDay = new Date(cur.y, cur.m, 1).getDay();
+    const daysInMonth = new Date(cur.y, cur.m + 1, 0).getDate();
+    const prevDays = new Date(cur.y, cur.m, 0).getDate();
+
+    for (let i = 0; i < firstDay; i++) {
+      grid.appendChild(makeDay(cur.y, cur.m - 1, prevDays - firstDay + 1 + i, true));
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const isToday = cur.y === today.getFullYear() && cur.m === today.getMonth() && d === today.getDate();
+      grid.appendChild(makeDay(cur.y, cur.m, d, false, isToday));
+    }
+    const total = firstDay + daysInMonth;
+    const rem = total % 7 === 0 ? 0 : 7 - (total % 7);
+    for (let i = 1; i <= rem; i++) {
+      grid.appendChild(makeDay(cur.y, cur.m + 1, i, true));
+    }
+  }
+
+  function makeDay(y, m, d, other, isToday) {
+    const k = key(y, m, d);
+    const div = document.createElement('div');
+    div.className = 'day' + (other ? ' other-month' : '') + (isToday ? ' today' : '');
+
+    const num = document.createElement('div');
+    num.className = 'day-num';
+    num.textContent = d;
+    div.appendChild(num);
+
+    (data[k] || []).forEach((card, idx) => {
+      if (card.type === 'idea') {
+        const ic = document.createElement('div');
+        ic.className = 'idea-card';
+        ic.textContent = card.caption || 'ideia';
+        ic.onclick = () => openModal(y, m, d, idx);
+        div.appendChild(ic);
+      } else {
+        const mc = document.createElement('div');
+        mc.className = 'media-card';
+        if (card.src) {
+          const img = document.createElement('img');
+          img.src = card.src;
+          mc.appendChild(img);
+        } else {
+          const ic = document.createElement('div');
+          ic.style.cssText = 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);padding:4px;text-align:center';
+          ic.textContent = card.caption ? card.caption.slice(0, 18) + '…' : 'sem imagem';
+          mc.appendChild(ic);
+        }
+        const pill = document.createElement('span');
+        pill.className = 'fmt-pill ' + fmtClass(card.type);
+        pill.textContent = card.type;
+        mc.appendChild(pill);
+
+        const del = document.createElement('button');
+        del.className = 'del-btn';
+        del.textContent = '✕';
+        del.onclick = (e) => { e.stopPropagation(); data[k].splice(idx, 1); save(); renderCal(); };
+        mc.appendChild(del);
+        mc.onclick = () => openModal(y, m, d, idx);
+        div.appendChild(mc);
+      }
+    });
+
+    const add = document.createElement('button');
+    add.className = 'add-btn';
+    add.textContent = '+ add';
+    add.onclick = () => openModal(y, m, d, null);
+    div.appendChild(add);
+
+    div.addEventListener('dragover', e => { e.preventDefault(); div.classList.add('drag-over'); });
+    div.addEventListener('dragleave', () => div.classList.remove('drag-over'));
+    div.addEventListener('drop', e => {
+      e.preventDefault();
+      div.classList.remove('drag-over');
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          if (!data[k]) data[k] = [];
+          data[k].push({ type: 'feed', src: ev.target.result, caption: '' });
+          save(); renderCal();
+        };
+        reader.readAsDataURL(e.dataTransfer.files[0]);
+      }
+    });
+
+    return div;
+  }
+
+  function openModal(y, m, d, idx) {
+    activeDay = { y, m, d, idx };
+    pendingFile = null;
+    const k = key(y, m, d);
+    const card = (idx !== null && data[k]) ? data[k][idx] : null;
+    document.getElementById('m-title').textContent = d + ' de ' + MONTHS[m];
+    const prev = document.getElementById('m-preview');
+    prev.innerHTML = card && card.src ? '<img src="' + card.src + '">' : '<span class="preview-icon">&#128247;</span>';
+    document.getElementById('m-fmt').value = card ? card.type : 'feed';
+    document.getElementById('m-caption').value = card ? (card.caption || '') : '';
+    document.getElementById('overlay').style.display = 'flex';
+  }
+
+  function closeModal() {
+    document.getElementById('overlay').style.display = 'none';
+    activeDay = null; pendingFile = null;
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('overlay')) closeModal();
+  }
+
+  function handleFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      pendingFile = ev.target.result;
+      document.getElementById('m-preview').innerHTML = '<img src="' + ev.target.result + '">';
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  function saveCard() {
+    if (!activeDay) return;
+    const k = key(activeDay.y, activeDay.m, activeDay.d);
+    if (!data[k]) data[k] = [];
+    const existing = (activeDay.idx !== null && data[k][activeDay.idx]) ? data[k][activeDay.idx] : null;
+    const card = {
+      type: document.getElementById('m-fmt').value,
+      caption: document.getElementById('m-caption').value,
+      src: pendingFile || (existing ? existing.src : null)
+    };
+    if (activeDay.idx !== null) { data[k][activeDay.idx] = card; } else { data[k].push(card); }
+    save(); closeModal(); renderCal();
+  }
+
+  function changeMonth(dir) {
+    cur.m += dir;
+    if (cur.m > 11) { cur.m = 0; cur.y++; }
+    if (cur.m < 0) { cur.m = 11; cur.y--; }
+    renderCal();
+  }
+
+  renderCal();
+</script>
+</body>
+</html>
